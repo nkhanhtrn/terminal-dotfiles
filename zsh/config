@@ -114,3 +114,43 @@ vim() {
     fi
     command vim "$@"
 }
+
+# --- python: auto-activate a project-local venv (.venv/ or venv/) --------
+# On cd (and at shell start) the nearest venv in $PWD or an ancestor is
+# activated, so `python`/`pip` are the project's, not the system's. Leaving
+# the project tree deactivates it; a venv activated by hand is never touched.
+_venv_nearest() {
+    local p="${PWD:A}" d
+    while true; do
+        for d in .venv venv; do
+            [[ -f "$p/$d/bin/activate" ]] && { print -r -- "$p/$d"; return 0 }
+        done
+        [[ "$p" == "/" ]] && return 1
+        p="${p:h}"
+    done
+}
+
+_venv_auto() {
+    # VIRTUAL_ENV set by something else (user, IDE, conda): hands off
+    [[ -n "$VIRTUAL_ENV" && "$VIRTUAL_ENV" != "$_VENV_AUTO" ]] && return 0
+
+    local want="$(_venv_nearest)"
+    if [[ -n "$want" ]]; then
+        want="${want:A}"
+        if [[ "$_VENV_AUTO" != "$want" ]]; then
+            # deactivate is unset by its own script once run — test, don't assume
+            (( ${+functions[deactivate]} )) && deactivate
+            source "$want/bin/activate"
+            _VENV_AUTO="$VIRTUAL_ENV"
+        fi
+    elif [[ -n "$_VENV_AUTO" ]]; then
+        # left the project tree: drop the venv we activated (a manual
+        # `deactivate` is also respected — this then only clears the marker)
+        (( ${+functions[deactivate]} )) && deactivate
+        unset _VENV_AUTO
+    fi
+}
+
+autoload -Uz add-zsh-hook
+add-zsh-hook chpwd _venv_auto
+_venv_auto
