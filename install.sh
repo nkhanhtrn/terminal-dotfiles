@@ -29,12 +29,39 @@ find_pi_sh () {
 }
 
 install_nvm () {
-    if [ -d "$HOME/.nvm" ] || command -v nvm &> /dev/null; then
-        echo -e "NVM already installed, skipping..."
+    # shell integration (loading nvm.sh + completions) is owned by zsh/config
+    # via the oh-my-zsh nvm plugin — so clone the repo directly and never run
+    # nvm's curl installer, which would append rc lines to ~/.zshrc
+    if [ ! -s "$HOME/.nvm/nvm.sh" ]; then
+        echo -e "Install NVM..."
+        if [ ! -d "$HOME/.nvm/.git" ]; then
+            # ~/.nvm may already hold runtime state (alias/, versions/, .cache/)
+            # — graft a checkout around it in place: a fresh clone refuses the
+            # non-empty dir and rm -rf would delete installed node versions
+            git -C "$HOME/.nvm" init -q
+            git -C "$HOME/.nvm" remote add origin https://github.com/nvm-sh/nvm.git
+        fi
+        # retried on later runs while nvm.sh is missing (self-healing)
+        git -C "$HOME/.nvm" fetch -q --depth 1 origin master \
+            && git -C "$HOME/.nvm" checkout -q -f -B master FETCH_HEAD
+    fi
+    export NVM_DIR="$HOME/.nvm"
+    # shellcheck disable=SC1091
+    [ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
+    if ! command -v nvm &> /dev/null; then
+        echo -e "NVM not usable (clone or source failed); re-run later with './install.sh nvm'." >&2
         return 0
     fi
-    echo -e "Install NVM..."
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+    # node: latest LTS (the 'stable' line), aliased as default so every
+    # shell starts with node on PATH even before `nvm use`
+    if [ "$(nvm version 'lts/*')" = "N/A" ]; then
+        echo -e "Install Node.js LTS..."
+        nvm install --lts || {
+            echo -e "Node.js install failed; re-run later with './install.sh nvm'." >&2
+            return 0
+        }
+    fi
+    nvm alias default 'lts/*' >/dev/null
 }
 
 install_zsh () {
