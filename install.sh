@@ -158,8 +158,19 @@ install_termux_pi () {
         echo -e "pkg not found, skipping pi/nodejs setup..."
         return 0
     fi
-    echo -e "Install Node.js (pkg)..."
-    pkg install -y nodejs
+    # install node only when missing: auto-upgrading can pull a node built
+    # against a newer libicu than the mirrors serve (mirror desync => broken
+    # node); upgrade explicitly with pkg upgrade instead
+    if ! command -v node &>/dev/null; then
+        echo -e "Install Node.js (pkg)..."
+        pkg install -y nodejs libicu
+    else
+        echo -e "Node.js $(node --version 2>/dev/null || echo 'BROKEN') already installed, skipping"
+    fi
+    if ! node --version &>/dev/null; then
+        echo -e "node is installed but won't run (node/libicu mismatch). Fix: termux-change-repo (pick one mirror), then apt install --allow-downgrades nodejs=<repo version>" >&2
+        return 1
+    fi
     echo -e "Install pi agent..."
     if ! command -v pi &>/dev/null; then
         curl -fsSL https://pi.dev/install.sh | sh
@@ -209,9 +220,25 @@ install_bazzite_fixes () {
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+is_termux () {
+    # Termux exports TERMUX_VERSION and puts its prefix under .../com.termux
+    [ -n "${TERMUX_VERSION:-}" ] && return 0
+    case "${PREFIX:-}" in *com.termux*) return 0 ;; esac
+    return 1
+}
+
 echo -e "=================== INSTALL ========================="
 case "$result" in
-    all|z13)
+    all)
+        if is_termux; then
+            # Termux preset: no desktop entries/fonts/nvm — nodejs comes from
+            # pkg and pi from the installer (both in install_termux)
+            install_vim && install_git && install_zsh && install_tmux && install_yazi && install_pi_serve && install_termux
+        else
+            install_vim && install_git && install_fonts && install_nvm && install_zsh && install_desktop && install_tmux && install_yazi && install_pi_serve && install_termux
+        fi
+        ;;
+    z13)
         install_vim && install_git && install_fonts && install_nvm && install_zsh && install_desktop && install_tmux && install_yazi && install_pi_serve && install_termux
         ;;
     bazzite)
