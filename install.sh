@@ -151,6 +151,23 @@ install_pi_serve () {
     fi
 }
 
+install_termux_pi () {
+    # Termux-only runtime deps: nodejs from the Termux repo + the pi agent
+    # installer (pi needs Node >= 22.19; Termux's nodejs pkg satisfies it).
+    if ! command -v pkg &>/dev/null; then
+        echo -e "pkg not found, skipping pi/nodejs setup..."
+        return 0
+    fi
+    echo -e "Install Node.js (pkg)..."
+    pkg install -y nodejs
+    echo -e "Install pi agent..."
+    if ! command -v pi &>/dev/null; then
+        curl -fsSL https://pi.dev/install.sh | sh
+    else
+        echo -e "pi already installed at $(command -v pi), skipping (pi update self to upgrade)"
+    fi
+}
+
 install_termux () {
     # Termux-only: the main app provides ~/.termux
     if [ ! -d "$HOME/.termux" ]; then
@@ -168,6 +185,8 @@ install_termux () {
     cp "$HERE/termux/boot/tmux-start" "$HOME/.termux/boot/tmux-start"
     chmod 700 "$HOME/.termux/boot/tmux-start"
     command -v termux-reload-settings &>/dev/null && termux-reload-settings
+
+    install_termux_pi
 }
 
 install_ubuntu () {

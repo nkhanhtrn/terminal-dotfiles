@@ -75,6 +75,9 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 # hipfire
 export PATH="$HOME/.hipfire/bin:$PATH"
 
+# pi agent (installer drops the binary here; see install.sh termux target)
+export PATH="$HOME/.pi/agent/bin:$PATH"
+
 # openscad (flatpak)
 command -v flatpak &>/dev/null && alias openscad='flatpak run org.openscad.OpenSCAD'
 
