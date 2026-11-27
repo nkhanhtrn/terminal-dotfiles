@@ -179,6 +179,38 @@ install_termux_pi () {
     fi
 }
 
+install_termux_x11 () {
+    # openbox desktop for the termux-x11 app: session script, WM/panel
+    # configs and desktop widgets (see termux/x11/README.md). Packages are
+    # installed only when openbox is missing — pkg upgrades stay manual.
+    if ! command -v openbox &>/dev/null; then
+        echo -e "Install X11 packages (pkg)..."
+        pkg install -y x11-repo tur-repo
+        pkg install -y termux-x11-nightly openbox tint2 aterm cmatrix figlet \
+            xdotool xorg-xdpyinfo firefox pcmanfm mousepad
+    else
+        echo -e "openbox already installed, skipping X11 packages"
+    fi
+    echo -e "Install X11 session configs..."
+    cp "$HERE/termux/x11/bin/x11-session"     "$PREFIX/bin/x11-session"
+    cp "$HERE/termux/x11/bin/desk-clock"      "$PREFIX/bin/desk-clock"
+    cp "$HERE/termux/x11/bin/pi-serve-status" "$PREFIX/bin/pi-serve-status"
+    chmod 755 "$PREFIX/bin/x11-session" "$PREFIX/bin/desk-clock" "$PREFIX/bin/pi-serve-status"
+    mkdir -p "$HOME/.config/openbox" "$HOME/.config/tint2" \
+             "$HOME/.local/share/applications" "$HOME/.shortcuts"
+    cp "$HERE/termux/x11/openbox/rc.xml"          "$HOME/.config/openbox/rc.xml"
+    cp "$HERE/termux/x11/openbox/menu.xml"        "$HOME/.config/openbox/menu.xml"
+    cp "$HERE/termux/x11/tint2/tint2rc"           "$HOME/.config/tint2/tint2rc"
+    cp "$HERE/termux/x11/applications/openbox-menu.desktop" \
+       "$HOME/.local/share/applications/openbox-menu.desktop"
+    # Termux:Widget shortcuts (need the Termux:Widget add-on app):
+    # desktop -> launch/focus the X11 session, tasks/pi-serve -> start the server
+    cp "$HERE/termux/widgets/desktop" "$HOME/.shortcuts/desktop"
+    mkdir -p "$HOME/.shortcuts/tasks"
+    cp "$HERE/termux/widgets/pi-serve" "$HOME/.shortcuts/tasks/pi-serve"
+    chmod 700 "$HOME/.shortcuts/desktop" "$HOME/.shortcuts/tasks/pi-serve"
+}
+
 install_termux () {
     # Termux-only: the main app provides ~/.termux
     if [ ! -d "$HOME/.termux" ]; then
@@ -198,6 +230,7 @@ install_termux () {
     command -v termux-reload-settings &>/dev/null && termux-reload-settings
 
     install_termux_pi
+    install_termux_x11
 }
 
 install_ubuntu () {

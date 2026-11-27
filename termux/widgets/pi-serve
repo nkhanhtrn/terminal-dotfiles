@@ -1,0 +1,20 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Termux:Widget task — launch pi-serve if it isn't already up.
+PREFIX=/data/data/com.termux/files/usr
+export PATH="$PREFIX/bin:$PATH"
+export TMPDIR="$PREFIX/tmp"
+HEALTH="http://127.0.0.1:4096/global/health"
+
+if curl -sf "$HEALTH" >/dev/null 2>&1; then
+    termux-toast "pi-serve already running :4096"
+    exit 0
+fi
+
+bash "$HOME/pi-serve/pi.sh" run >/dev/null 2>&1
+
+if curl -sf "$HEALTH" >/dev/null 2>&1; then
+    termux-toast "pi-serve up on :4096"
+else
+    termux-notification --title "pi-serve failed to start" \
+        --content "tap for log" --action "termux-open $TMPDIR/pi-serve.log" 2>/dev/null
+fi

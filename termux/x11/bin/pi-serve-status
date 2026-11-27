@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# one-screen pi-serve status (no logs) — for the desktop widget
+H=$(curl -s -o /dev/null -w '%{http_code}' -m 2 http://127.0.0.1:4096/global/health)
+[ "$H" = 200 ] && S=UP || S=DOWN
+echo " pi-serve  :4096"
+echo " status: $S ($H)"
+P=$(pgrep -f 'node .*pi-serve/index[.]mjs' | head -1)
+if [ -n "$P" ]; then
+    echo " pid:    $P"
+    ps -o rss=,etime= -p "$P" 2>/dev/null | awk '{ printf " mem: %.0f MB\n up:  %s\n", $1/1024, $2 }'
+else
+    echo " pid:    -"
+fi

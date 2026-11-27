@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Openbox 3">
+    <item label="Firefox" icon="/data/data/com.termux/files/usr/share/icons/hicolor/48x48/apps/firefox.png">
+      <action name="Execute"><command>firefox</command></action>
+    </item>
+    <item label="Terminal (aterm)" icon="/data/data/com.termux/files/usr/share/icons/AdwaitaLegacy/48x48/legacy/utilities-terminal.png">
+      <action name="Execute"><command>aterm -fg '#00ff66' -bg black -cr '#00ff66'</command></action>
+    </item>
+    <item label="Matrix Rain" icon="/data/data/com.termux/files/usr/share/icons/AdwaitaLegacy/48x48/legacy/utilities-terminal.png">
+      <action name="Execute"><command>aterm +sb -fg '#00ff66' -bg black -e cmatrix -b</command></action>
+    </item>
+    <item label="System Monitor" icon="/data/data/com.termux/files/usr/share/icons/AdwaitaLegacy/48x48/legacy/utilities-terminal.png">
+      <action name="Execute"><command>aterm +sb -fg '#00ff66' -bg black -e htop</command></action>
+    </item>
+    <item label="Files (PCManFM)" icon="/data/data/com.termux/files/usr/share/icons/AdwaitaLegacy/48x48/legacy/system-file-manager.png">
+      <action name="Execute"><command>pcmanfm</command></action>
+    </item>
+    <item label="Editor (Mousepad)" icon="/data/data/com.termux/files/usr/share/icons/hicolor/48x48/apps/org.xfce.mousepad.png">
+      <action name="Execute"><command>mousepad</command></action>
+    </item>
+    <separator />
+    <menu id="client-list-menu" />
+    <separator />
+    <item label="Reconfigure Openbox">
+      <action name="Reconfigure" />
+    </item>
+  </menu>
+</openbox_menu>

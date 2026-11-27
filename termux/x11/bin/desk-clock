@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# big clock for the desktop widget
+figlet "$(date +%H:%M)"
+date '+%A %d %b %Y'

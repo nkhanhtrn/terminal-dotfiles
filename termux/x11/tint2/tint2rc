@@ -1,0 +1,29 @@
+# tint2 — bottom panel: start menu + running apps, olive to match window title bars
+# Background 1 (panel): solid olive
+rounded = 0
+border_width = 0
+background_color = #0a0f0a 100
+
+panel_items = LT
+panel_position = bottom center horizontal
+panel_size = 100% 34
+panel_margin = 0 0
+panel_background_id = 1
+panel_dock = 0
+
+launcher_item_app = /data/data/com.termux/files/home/.local/share/applications/openbox-menu.desktop
+launcher_icon_theme = AdwaitaLegacy
+launcher_icon_size = 24
+launcher_padding = 4 2
+launcher_background_id = 0
+
+taskbar_mode = single_desktop
+taskbar_padding = 2 2 2
+taskbar_background_id = 0
+task_background_id = 0
+task_active_background_id = 0
+task_iconified_background_id = 0
+task_text = 0
+task_tooltip = 1
+
+mouse_middle = close

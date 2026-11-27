@@ -1,0 +1,16 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Termux:Widget shortcut — open the X11 desktop (openbox + tint2).
+# Launches only once: if a session is already up, just focus its viewer.
+PREFIX=/data/data/com.termux/files/usr
+SOCK="$PREFIX/tmp/.X11-unix/X0"
+
+if [ -S "$SOCK" ] && pgrep -x openbox >/dev/null; then
+    # focus the viewer: termux-am first (monkey exec is SELinux-blocked on
+    # recent One UI; termux-am needs the app restarted once after an APK
+    # update so its AM socket server is up)
+    termux-am start -n com.termux.x11/.MainActivity >/dev/null 2>&1 \
+        || /system/bin/monkey -p com.termux.x11 -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    exit 0
+fi
+
+nohup termux-x11 :0 -xstartup "$PREFIX/bin/x11-session" >/dev/null 2>&1 &
