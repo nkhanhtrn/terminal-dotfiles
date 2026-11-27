@@ -211,6 +211,14 @@ install_termux_x11 () {
     chmod 700 "$HOME/.shortcuts/desktop" "$HOME/.shortcuts/tasks/pi-serve"
 }
 
+install_termux_android_dev () {
+    # on-device Android build toolchain — own repo (setup.sh bootstraps
+    # packages + sdk/android.jar once, run it manually after install)
+    clone_git "$HOME/android-dev" "git@github.com:nkhanhtrn/android-termux-toolchain.git"
+    [ -f "$HOME/android-dev/setup.sh" ] \
+        && echo -e "android-dev ready — one-time bootstrap: bash ~/android-dev/setup.sh"
+}
+
 install_termux () {
     # Termux-only: the main app provides ~/.termux
     if [ ! -d "$HOME/.termux" ]; then
@@ -231,6 +239,7 @@ install_termux () {
 
     install_termux_pi
     install_termux_x11
+    install_termux_android_dev
 }
 
 install_ubuntu () {
