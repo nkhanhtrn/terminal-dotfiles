@@ -25,3 +25,13 @@ per platform:
 
 Node.js is required (`./install.sh nvm` on Linux, `pkg install nodejs` on
 Termux); without it the target warns and skips.
+
+## Termux packages (Termux only)
+
+On Termux, `./install.sh` installs every package this setup uses from
+one list, [`termux/packages.txt`](termux/packages.txt) — one name per
+line, grouped by purpose (shell/cli, android-dev toolchain, X11 desktop),
+`name=version` to pin. apt resolves dependencies, so only packages chosen
+by name belong there. To add one: edit the list (or `pkg install` it once
+and add it here). `./install.sh termux` re-runs it; already-installed
+packages are no-ops.

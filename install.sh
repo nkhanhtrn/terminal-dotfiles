@@ -336,6 +336,12 @@ install_termux () {
     echo -e "Install Termux Configuration..."
     mkdir -p "$HOME/.termux"
     cp termux/termux.properties "$HOME/.termux/termux.properties"
+    # make zsh the login shell: $PREFIX/bin/login execs the ~/.termux/shell
+    # symlink (bash when absent) — without this, app sessions run bash and
+    # never source ~/.zshrc, so the tmux auto-start and the pi()/vim()
+    # wrappers stay dead (they only load inside tmux panes). chsh is
+    # idempotent; undo with `chsh -s ""` to restore the default shell.
+    [ -x "$PREFIX/bin/zsh" ] && chsh -s zsh
     # tmux extras (Termux-only bindings, sourced by ~/.tmux.conf if present)
     cp termux/tmux-extra.conf "$HOME/.tmux.conf.termux"
     # autostart tmux at device boot (Termux:Boot); pi-serve's boot hook is
@@ -345,9 +351,33 @@ install_termux () {
     chmod 700 "$HOME/.termux/boot/tmux-start"
     command -v termux-reload-settings &>/dev/null && termux-reload-settings
 
+    # shared-storage access (~/storage/downloads -> the phone's Download
+    # folder, etc.): pops an "Allow" dialog on the first run — needs a tap,
+    # with the Termux app in the foreground. Skipped when already granted;
+    # the X11 app download below lands in Download only when this ran.
+    if [ ! -d "$HOME/storage" ] && command -v termux-setup-storage &>/dev/null; then
+        echo -e "Setup shared storage (tap Allow on the dialog)..."
+        termux-setup-storage \
+            || echo -e "Storage permission not granted — run 'termux-setup-storage' later; APKs fall back to ~/downloads." >&2
+    fi
+
+    install_termux_packages
     install_termux_pi
     install_termux_x11
     install_termux_android_dev
+}
+
+install_termux_packages () {
+    # every Termux package this setup uses, one per line in
+    # termux/packages.txt (name, or name=version to pin). Installed with a
+    # single apt transaction; already-installed ones are no-ops. To add a
+    # package: edit the list (or `pkg install` it once and add it here).
+    [ -s "$HERE/termux/packages.txt" ] || { echo -e "termux/packages.txt missing" >&2; return 0; }
+    echo -e "Install Termux packages ($(grep -cvE '^(#|$)' "$HERE/termux/packages.txt") from termux/packages.txt)..."
+    DEBIAN_FRONTEND=noninteractive apt-get install -y \
+        -o Dpkg::Options::=--force-confold \
+        $(grep -vE '^(#|$)' "$HERE/termux/packages.txt") 2>&1 | grep -E "^(E:|Setting up (firefox|openjdk|zsh|tmux|nodejs|termux-x11))" || true
+    dpkg --configure -a || true
 }
 
 install_ubuntu () {

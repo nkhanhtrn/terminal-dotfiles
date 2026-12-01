@@ -1,0 +1,56 @@
+# Termux packages for this setup — installed by `./install.sh` on Termux
+# (install_termux_packages). One name per line; `name=version` to pin.
+# apt resolves every dependency itself, so only packages chosen by name
+# belong here — not lib*/base-system stuff a fresh Termux already has.
+# Repos first (x11-repo/tur-repo add the x11/* and tur/* packages below).
+
+# --- repos -----------------------------------------------------------------
+x11-repo
+tur-repo
+
+# --- shell / cli -----------------------------------------------------------
+zsh
+tmux
+git
+fzf
+ripgrep
+fd
+htop
+xxhash
+dos2unix
+unzip
+zip
+command-not-found
+termux-am
+
+# --- build: android-dev (~/android-dev, see its setup.sh) ------------------
+openjdk-21
+aapt
+aapt2
+d8
+apksigner
+android-tools
+clang
+ndk-sysroot
+patchelf
+mesa-dev
+
+# --- build: native / python ------------------------------------------------
+python-pip
+libandroid-support
+
+# --- X11 desktop (termux-x11 app from GitHub nightly; see termux/x11/) ------
+termux-x11-nightly
+openbox
+tint2
+st
+xorg-xrdb
+xorg-xkbcomp
+xorg-setxkbmap
+xorg-xdpyinfo
+xdotool
+cmatrix
+figlet
+firefox
+pcmanfm
+mousepad
