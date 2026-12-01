@@ -1,0 +1,21 @@
+! X resources — managed by terminal-dotfiles (install.sh termux)
+! Loaded at session start by x11-session (xrdb -merge).
+!
+! X11 has no global DPI scaling: apps draw a "12pt" font at literally
+! 12/72 inch regardless of pixel density, so on a phone panel (3200px wide,
+! Android density 440) text renders ~2.5x smaller than Android's UI.
+! Xft.dpi makes Xft/fontconfig-based apps (GTK2/3, Qt5/6, firefox, pcmanfm,
+! mousepad, st) scale their fonts — with no XSETTINGS daemon that is
+! every GTK/Qt app, so do NOT add GDK_DPI_SCALE/QT_SCALE_FACTOR on top;
+! apps using core X bitmap fonts ignore it
+! and need explicit fonts (aterm is one of them — Termux's build has no Xft).
+Xft.dpi: 240
+Xft.antialias: true
+Xft.hinting: true
+Xft.hintstyle: hintfull
+Xft.rgba: rgb
+
+! st (desktop widgets + menu terminal): TrueType via fontconfig, pixels —
+! x11-session passes the same font on the command line; the geometry math
+! there assumes 14x29px cells (measured), keep the two in sync.
+st*font: DejaVu Sans Mono:pixelsize=24

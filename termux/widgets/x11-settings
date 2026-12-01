@@ -1,0 +1,5 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Termux:Widget shortcut — open the Termux:X11 app's preferences
+# (touch mode, extra-keys bar, resolution, ...). Same as the app's
+# notification-tap action, but launchable from Termux: `x11-settings`.
+exec /system/bin/am start -n com.termux.x11/.LoriePreferences "$@" >/dev/null

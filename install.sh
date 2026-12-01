@@ -186,8 +186,21 @@ install_termux_x11 () {
     if ! command -v openbox &>/dev/null; then
         echo -e "Install X11 packages (pkg)..."
         pkg install -y x11-repo tur-repo
-        pkg install -y termux-x11-nightly openbox tint2 aterm cmatrix figlet \
-            xdotool xorg-xdpyinfo firefox pcmanfm mousepad
+        # xdg-utils (dep chain openbox -> obconf-qt -> qt6-qtbase) has a
+        # postinst running `cpan -Ti File::MimeInfo`; inside the cpan
+        # wrapper $^X is the cpan script itself (Termux shebang quirk), so
+        # CPAN execs `cpan Makefile.PL` instead of `perl Makefile.PL`,
+        # fails, and leaves the whole qt6 chain unconfigured with dpkg
+        # erroring out. Pre-sideload the module by invoking the client
+        # through perl (LEARN.md L005) so the postinst sees it up to date.
+        pkg install -y perl make
+        PERL_MM_USE_DEFAULT=1 perl "$PREFIX/bin/cpan" -Ti File::MimeInfo \
+            </dev/null \
+            || echo -e "File::MimeInfo sideload failed; the xdg-utils postinst will fail too — retry, then 'dpkg --configure -a'." >&2
+        pkg install -y termux-x11-nightly openbox tint2 st xorg-xrdb htop cmatrix figlet \
+            xdotool xorg-xdpyinfo firefox pcmanfm mousepad   # also in termux/packages.txt
+        # finish any package a failed postinst left half-configured
+        dpkg --configure -a || true
     else
         echo -e "openbox already installed, skipping X11 packages"
     fi
@@ -200,20 +213,115 @@ install_termux_x11 () {
              "$HOME/.local/share/applications" "$HOME/.shortcuts"
     cp "$HERE/termux/x11/openbox/rc.xml"          "$HOME/.config/openbox/rc.xml"
     cp "$HERE/termux/x11/openbox/menu.xml"        "$HOME/.config/openbox/menu.xml"
+    # openbox theme: the stock Onyx-black with phone-scaled chrome (borders,
+    # titlebar buttons, menu padding — sized in px, never from Xft.dpi);
+    # ~/.themes overrides the pkg copy of the same name
+    mkdir -p "$HOME/.themes/Onyx-black/openbox-3"
+    cp "$HERE/termux/x11/themes/Onyx-black/openbox-3/themerc" \
+       "$HOME/.themes/Onyx-black/openbox-3/themerc"
     cp "$HERE/termux/x11/tint2/tint2rc"           "$HOME/.config/tint2/tint2rc"
+    # X resources (Xft.dpi font scaling for phone panels — without it X11
+    # apps draw at 96 DPI, ~2.7x smaller than Android's 440-DPI UI)
+    cp "$HERE/termux/x11/Xresources"             "$HOME/.Xresources"
     cp "$HERE/termux/x11/applications/openbox-menu.desktop" \
        "$HOME/.local/share/applications/openbox-menu.desktop"
     # Termux:Widget shortcuts (need the Termux:Widget add-on app):
     # desktop -> launch/focus the X11 session, tasks/pi-serve -> start the server
     cp "$HERE/termux/widgets/desktop" "$HOME/.shortcuts/desktop"
+    cp "$HERE/termux/widgets/x11-settings" "$HOME/.shortcuts/x11-settings"
     mkdir -p "$HOME/.shortcuts/tasks"
     cp "$HERE/termux/widgets/pi-serve" "$HOME/.shortcuts/tasks/pi-serve"
-    chmod 700 "$HOME/.shortcuts/desktop" "$HOME/.shortcuts/tasks/pi-serve"
+    chmod 700 "$HOME/.shortcuts/desktop" "$HOME/.shortcuts/x11-settings" "$HOME/.shortcuts/tasks/pi-serve"
+    # `x11-settings` from a shell: the app's preferences activity (its main
+    # activity is not launchable from Termux on recent One UI, this one is)
+    cp "$HERE/termux/widgets/x11-settings"     "$PREFIX/bin/x11-settings"
+    chmod 755 "$PREFIX/bin/x11-settings"
+
+    install_termux_x11_app
+    install_termux_x11_prefs
+}
+
+install_termux_x11_app () {
+    # Termux:X11 Android app — the X server itself. The termux-x11-nightly
+    # pkg ships only a loader ($PREFIX/bin/termux-x11 -> app_process with
+    # loader.apk) that loads the server classes from the installed app and
+    # verifies its signing key first, so the APK must come from the
+    # package's source: the termux-x11 GitHub 'nightly' release (the
+    # x11-repo pkg is a repack of that release's tarball; F-Droid/Play
+    # builds fail the key check). Only the keystore is pinned, not the
+    # commit, so APK/package version skew is fine. universal = any ABI;
+    # the sharedUid variant needs com.termux's own signing key and
+    # refuses to install next to a Play-store Termux.
+    if pm list packages 2>/dev/null | grep -q '^package:com\.termux\.x11$'; then
+        echo -e "Termux:X11 app already installed, skipping"
+        return 0
+    fi
+    echo -e "Install Termux:X11 app (nightly)..."
+    # prefer the phone's Download folder (visible to file managers; needs
+    # termux-setup-storage), fall back to Termux-internal ~/downloads
+    _x11dir="$HOME/storage/downloads"
+    [ -d "$_x11dir" ] || _x11dir="$HOME/downloads"
+    _x11apk="$_x11dir/termux-x11-universal-release.apk"
+    mkdir -p "$(dirname "$_x11apk")"
+    if ! curl -fL "https://github.com/termux/termux-x11/releases/download/nightly/termux-x11-universal-release.apk" -o "$_x11apk"; then
+        echo -e "Download failed — sideload termux-x11-universal-release.apk from https://github.com/termux/termux-x11/releases/tag/nightly" >&2
+        return 0
+    fi
+    # adb install if wireless debugging is up, else the system installer
+    # (first time it also asks to allow 'Install unknown apps' for Termux)
+    adb connect 127.0.0.1:42329 >/dev/null 2>&1 || true
+    if adb devices 2>/dev/null | grep -q $'\tdevice$'; then
+        echo -e "Installing via adb (silent)..."
+        adb install -r "$_x11apk" || termux-open "$_x11apk"
+    else
+        echo -e "Opening the system installer — tap Install..."
+        termux-open "$_x11apk"
+    fi
+    return 0
+}
+
+install_termux_x11_prefs () {
+    # Termux:X11 app preferences (same as its settings screen; sent as a
+    # broadcast, applied live / on next launch). Install-time defaults:
+    #   showAdditionalKbd=false  no extra-keys row (a physical keyboard is
+    #                            the shortcut path; soft keyboards can only
+    #                            send text, never a held Ctrl/Alt)
+    #   touchMode=2              "Simulated touchscreen": tap = click at the
+    #                            finger AND pinch-zoom still works. (1 = the
+    #                            default Trackpad: relative drag, reads as
+    #                            "touch not working"; 3 = Touch: raw touches to
+    #                            the X client, which disables viewer zoom — the
+    #                            two fingers belong to the app then)
+    #   notificationButton0/1    the app's notification is the only built-in
+    #                            way to reach settings while it runs (the
+    #                            activity has no launcher icon): tap or the
+    #                            first button = settings, second = extra-keys
+    #                            bar toggle (replaces the default 'exit')
+    # Anything else stays at the app default. Undo in the app's preferences.
+    command -v am &>/dev/null || return 0
+    _x11pref() {
+        /system/bin/am broadcast -a com.termux.x11.CHANGE_PREFERENCE -p com.termux.x11 \
+            -e "$1" "$2" >/dev/null 2>&1
+    }
+    echo -e "Setup Termux:X11 preferences (no extra keys bar, touch input)..."
+    _x11pref showAdditionalKbd false
+    _x11pref additionalKbdVisible false
+    _x11pref touchMode 2
+    _x11pref notificationButton0Action "open preferences"
+    _x11pref notificationButton1Action "toggle additional key bar"
 }
 
 install_termux_android_dev () {
     # on-device Android build toolchain — own repo (setup.sh bootstraps
     # packages + sdk/android.jar once, run it manually after install)
+    if [ -d "$HOME/android-dev" ] && [ ! -d "$HOME/android-dev/.git" ]; then
+        # clone_git skips silently when the dir exists; pre-repo scratch
+        # content (the manual zipalign experiments) would block the clone
+        _adbak="$HOME/android-dev-old"
+        [ -e "$_adbak" ] && _adbak="$HOME/android-dev-old-$(date +%s)"
+        echo -e "~/android-dev is not a git checkout, moving it to $_adbak..."
+        mv "$HOME/android-dev" "$_adbak"
+    fi
     clone_git "$HOME/android-dev" "git@github.com:nkhanhtrn/android-termux-toolchain.git"
     [ -f "$HOME/android-dev/setup.sh" ] \
         && echo -e "android-dev ready — one-time bootstrap: bash ~/android-dev/setup.sh"

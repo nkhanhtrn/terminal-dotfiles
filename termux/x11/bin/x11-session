@@ -1,16 +1,45 @@
 #!/data/data/com.termux/files/usr/bin/sh
 # X session started by termux-x11 -xstartup: WM + taskbar, plus an
 # optional app to exec once the session is up (e.g. `x11-session firefox`).
+#
+# Fonts come out ~2.7x too small on a phone panel without Xft.dpi (see
+# Xresources) — load it before anything that picks a font. No
+# GDK_DPI_SCALE / QT_SCALE_FACTOR: with no XSETTINGS daemon GTK3, Qt and
+# Firefox all read Xft.dpi straight from the X server, so env-var scaling
+# would double it. Xft.dpi is the one knob.
+#
+# The server may still be warming up when -xstartup runs (a stale socket
+# from a killed server makes xrdb -merge return 0 while storing nothing):
+# wait until a merge actually sticks before starting clients.
+
+export DISPLAY=:0
+
+if [ -f "$HOME/.Xresources" ]; then
+    _i=0
+    while [ "$_i" -lt 150 ]; do
+        xrdb -merge "$HOME/.Xresources" 2>/dev/null \
+           && xrdb -query 2>/dev/null | grep -q '^Xft.dpi:' \
+           && break
+        _i=$((_i + 1)); sleep 0.1
+    done
+fi
+
 openbox &
 pgrep -x tint2 >/dev/null || tint2 &
+
 # vibe: matrix rain + system monitor windows on the desktop
 # vibe widgets: 3 equal columns, full width + full height, computed from the
 # live screen size (rotation/fold/kbd changes re-fit on next session start)
 # (read dims into a var — `set --` here would clobber "$@" and the final
-# exec "$@" would try to run "1280" as a command)
-DIM=$(DISPLAY=:0 xdpyinfo 2>/dev/null | awk '/dimensions:/{split($2,d,"x"); print d[1], d[2]}')
-W=${DIM%% *}; W=${W:-1280}; H=${DIM##* }; H=${H:-1024}
-CW=6; CH=13; PANEL=34; M=20; G=20
+# exec "$@" would try to run "3200" as a command)
+DIM=$(xdpyinfo 2>/dev/null | awk '/dimensions:/{split($2,d,"x"); print d[1], d[2]}')
+W=${DIM%% *}; W=${W:-3200}; H=${DIM##* }; H=${H:-1796}
+# cell size of st at the font below: 20x5 cells measured 284x149px on the
+# 440-DPI panel => 14x29px per cell + 2px border each side (the geometry
+# math assumes these — re-measure with `xdotool getwindowgeometry` if the
+# font changes)
+FONT="DejaVu Sans Mono:pixelsize=24"
+CW=14; CH=29; PANEL=64; M=24; G=24
 COLS=$(( (W - 2*M - 2*G) / CW / 3 ))
 ROWS=$(( (H - PANEL - M) / CH ))
 X2=$(( M + COLS*CW + G )); X3=$(( M + 2*(COLS*CW + G) ))
@@ -18,12 +47,17 @@ RH=$(( (ROWS - 1) / 2 )); Y2=$(( M + RH*CH + 8 ))
 QH=$(( RH / 2 )); YQ=$(( M + QH*CH + 8 ))
 HW=$(( COLS / 2 )); XP=$(( X3 + HW*CW + 4 ))
 YH=$(( M + 2*(QH*CH + 8) )); RHH=$(( (H - PANEL - M - YH) / CH ))
-wid() { DISPLAY=:0 xdotool search --name "^$1\$" 2>/dev/null | head -1; }
-[ -z "$(wid matrix)" ] && aterm +sb -fg '#00ff66' -bg black -geometry ${COLS}x${ROWS}+${M}+${M} -title matrix -e cmatrix -b -u 12 &
-[ -z "$(wid htop)" ] && aterm +sb -fg '#00ff66' -bg black -geometry ${COLS}x${RH}+${X2}+${M} -title htop -e htop &
-[ -z "$(wid sysmon)" ] && aterm +sb -fg '#00ff66' -bg black -geometry ${COLS}x${QH}+${X3}+${M} -title sysmon -e sh -c "watch -n 10 -t 'free -m; echo; df -h /data | tail -n 1; echo; termux-battery-status 2>/dev/null | grep -E \"percentage|status|temperature\"'" &
-[ -z "$(wid pistatus)" ] && aterm +sb -fg '#00ff66' -bg black -geometry ${HW}x${QH}+${XP}+${YQ} -title pistatus -e watch -n 5 -t pi-serve-status &
-[ -z "$(wid clock)" ] && aterm +sb -fg '#00ff66' -bg black -geometry ${HW}x${QH}+${X3}+${YQ} -title clock -e watch -n 1 -t desk-clock &
+wid() { xdotool search --name "^$1\$" 2>/dev/null | head -1; }
+term() { # term <title> <cols>x<rows>+<x>+<y> <command...>
+    _t="$1"; _g="$2"; shift 2
+    [ -n "$(wid "$_t")" ] && return 0
+    st -f "$FONT" -g "$_g" -T "$_t" -e "$@" &
+}
+term matrix  "${COLS}x${ROWS}+${M}+${M}"        cmatrix -b -u 12
+term htop    "${COLS}x${RH}+${X2}+${M}"         htop
+term sysmon  "${COLS}x${QH}+${X3}+${M}"         watch -n 10 -t 'free -m; echo; df -h /data | tail -n 1; echo; termux-battery-status 2>/dev/null | grep -E "percentage|status|temperature"'
+term pistatus "${HW}x${QH}+${XP}+${YQ}"         watch -n 5 -t pi-serve-status
+term clock   "${HW}x${QH}+${X3}+${YQ}"          watch -n 1 -t desk-clock
 if [ "$#" -gt 0 ]; then
     exec "$@"
 fi

@@ -323,7 +323,7 @@
     <!-- Keybindings for running applications -->
     <keybind key="C-A-t">
       <action name="Execute">
-        <command>aterm</command>
+        <command>st -f "DejaVu Sans Mono:pixelsize=24"</command>
         <startupnotify>
           <enabled>yes</enabled>
         </startupnotify>

@@ -4,14 +4,14 @@
     <item label="Firefox" icon="/data/data/com.termux/files/usr/share/icons/hicolor/48x48/apps/firefox.png">
       <action name="Execute"><command>firefox</command></action>
     </item>
-    <item label="Terminal (aterm)" icon="/data/data/com.termux/files/usr/share/icons/AdwaitaLegacy/48x48/legacy/utilities-terminal.png">
-      <action name="Execute"><command>aterm -fg '#00ff66' -bg black -cr '#00ff66'</command></action>
+    <item label="Terminal (st)" icon="/data/data/com.termux/files/usr/share/icons/AdwaitaLegacy/48x48/legacy/utilities-terminal.png">
+      <action name="Execute"><command>st -f "DejaVu Sans Mono:pixelsize=24"</command></action>
     </item>
     <item label="Matrix Rain" icon="/data/data/com.termux/files/usr/share/icons/AdwaitaLegacy/48x48/legacy/utilities-terminal.png">
-      <action name="Execute"><command>aterm +sb -fg '#00ff66' -bg black -e cmatrix -b</command></action>
+      <action name="Execute"><command>st -f "DejaVu Sans Mono:pixelsize=24" -e cmatrix -b</command></action>
     </item>
     <item label="System Monitor" icon="/data/data/com.termux/files/usr/share/icons/AdwaitaLegacy/48x48/legacy/utilities-terminal.png">
-      <action name="Execute"><command>aterm +sb -fg '#00ff66' -bg black -e htop</command></action>
+      <action name="Execute"><command>st -f "DejaVu Sans Mono:pixelsize=24" -e htop</command></action>
     </item>
     <item label="Files (PCManFM)" icon="/data/data/com.termux/files/usr/share/icons/AdwaitaLegacy/48x48/legacy/system-file-manager.png">
       <action name="Execute"><command>pcmanfm</command></action>

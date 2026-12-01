@@ -6,19 +6,22 @@ background_color = #0a0f0a 100
 
 panel_items = LT
 panel_position = bottom center horizontal
-panel_size = 100% 34
+# scaled ~2x for a 440-DPI phone panel (Xft.dpi in ~/.Xresources is 240;
+# tint2 needs its own font/size settings, it does not read Xft.dpi)
+panel_size = 100% 64
 panel_margin = 0 0
 panel_background_id = 1
 panel_dock = 0
 
 launcher_item_app = /data/data/com.termux/files/home/.local/share/applications/openbox-menu.desktop
 launcher_icon_theme = AdwaitaLegacy
-launcher_icon_size = 24
-launcher_padding = 4 2
+launcher_icon_size = 48
+launcher_padding = 8 4
 launcher_background_id = 0
 
 taskbar_mode = single_desktop
-taskbar_padding = 2 2 2
+taskbar_name = 0
+taskbar_padding = 4 4 4
 taskbar_background_id = 0
 task_background_id = 0
 task_active_background_id = 0
